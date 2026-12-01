@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
 ### Added
 
 - Follow amateur radio APRS stations through APRS-IS, receive only (passcode -1, nothing is
@@ -22,4 +24,5 @@ the notes of the version's GitHub Release.
 - Dashboard widget "APRS stations", with aprs.fi links.
 - "Test the connection" button, and texts in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-aprs/commits/main
+[Unreleased]: https://github.com/guim31/gladys-aprs/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-aprs/releases/tag/v1.0.0
