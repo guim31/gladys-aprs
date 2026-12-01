@@ -1,67 +1,94 @@
-# Template de démonstration
+# APRS
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Suivez des stations radioamateur **APRS** dans Gladys : le tracker d'une voiture, un portatif,
+une station météo, un digipeater. L'intégration lit le réseau mondial **APRS-IS**, qui relaie
+les paquets entendus par des milliers de stations de réception (igates).
+
+**Réception seule : rien n'est jamais émis.** L'intégration se connecte à APRS-IS sans code
+(`pass -1`), ce que le réseau n'autorise qu'à l'écoute. Il ne faut ni radio ni licence pour suivre
+une station ; il en faut une pour posséder un tracker.
 
 ## Ce que vous obtenez
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+Un appareil par station entendue, nommé d'après son indicatif et son SSID (`F4ABC-9`). Une
+station n'a que les fonctionnalités qu'elle a déjà transmises :
+
+- **Position** (latitude, longitude, en texte), **Distance de la maison** (km) et **À la maison**,
+  quand votre maison Gladys est localisée ;
+- **Vitesse** (km/h), **Cap** (degrés) et **Altitude** (m) d'une station mobile ;
+- **Dernier paquet** (date et heure) et **Commentaire** (le commentaire ou le statut de la
+  station) ;
+- **Dernier message** : le dernier message APRS adressé à la station (`F1XYZ: texte`) ;
+- pour une station météo : **Température**, **Humidité**, **Pression** (hPa), **Vent**, **Rafale**
+  (km/h), **Direction du vent**, **Pluie (dernière heure)** et **Pluie (24 h)**.
+
+Quand une station transmet quelque chose de nouveau (sa première vitesse, un premier message),
+son appareil gagne la fonctionnalité : Gladys propose de le mettre à jour dans l'onglet Découverte.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
-
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+1. Installez l'intégration, puis ouvrez sa configuration.
+2. **Indicatifs à suivre** : les indicatifs avec leur SSID, séparés par des virgules, par exemple
+   `F4ABC-9, F4ABC-13`. Un joker suit tous les SSID d'un indicatif : `F4ABC*`. 20 entrées au plus,
+   3 caractères au moins avant un `*`, et 50 stations en tout.
+3. **Votre indicatif** (facultatif) : l'identifiant sur APRS-IS. Vide, l'anonyme `N0CALL` est
+   utilisé.
+4. **Serveur APRS-IS** : `rotate.aprs2.net:14580` par défaut, un serveur du réseau choisi pour
+   vous. `euro.aprs2.net`, `noam.aprs2.net`, `asia.aprs2.net`… choisissent une région.
+5. **Maison Gladys** et **Rayon de la maison** : la distance est mesurée depuis l'emplacement de
+   la maison (Paramètres → Maisons) ; une station est à la maison dans le rayon (200 m par défaut).
+6. **Langue des noms et des textes** : noms des fonctionnalités, phrases, heures.
+7. Cliquez sur **Tester la connexion**, puis ouvrez l'onglet **Découverte** une fois les stations
+   entendues (un tracker émet toutes les 1 à 30 minutes) et ajoutez-les.
 
 ## Actions
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+- **Tester la connexion** : se connecte au serveur APRS-IS avec vos indicatifs et indique le
+  serveur qui a répondu.
 
 ## Scènes
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Déclencheurs :
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+- **Une station APRS arrive à la maison** et **Une station APRS quitte la maison** : la dernière
+  position a franchi le rayon de la maison (la première position après un démarrage sert de
+  référence, ce n'est pas un déplacement). Variables : station, heure, distance.
+- **Message APRS reçu** : un message adressé à un indicatif suivi, une seule fois même si
+  l'expéditeur le répète. Variables : station, indicatif de l'expéditeur, texte, heure.
+
+Laissez la station vide pour réagir à toutes les stations suivies.
+
+Action **Lire l'état d'une station APRS** : une phrase comme « F4ABC-9 est à 12,3 km de la
+maison, dernier paquet à 14:05. », et la position, la distance, la vitesse, la température, le
+commentaire, le dernier message et un lien aprs.fi, pour un message ou une condition. Les nombres
+valent -1 quand ils sont inconnus.
+
+Les valeurs des appareils (distance, à la maison, température…) servent aussi dans les conditions
+et les déclencheurs « état d'un appareil » habituels des scènes.
 
 ## Tableau de bord
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Widget **Stations APRS** : chaque station suivie avec sa distance ou « À la maison », et l'heure
+de son dernier paquet. Touchez une station pour ses détails (position, vitesse, météo,
+commentaire, dernier message) et sa page sur aprs.fi ; un réglage masque les liens aprs.fi.
+
+## Limites
+
+- **Réception seule** : l'intégration ne peut envoyer ni message ni position, par conception.
+- APRS-IS ne transporte que ce qu'un igate a entendu : un tracker hors de portée de tout igate se
+  tait, et sa dernière position reste la dernière connue.
+- Après un redémarrage, les valeurs reviennent avec le paquet suivant de chaque station.
+- Les objets et items (relais, événements annoncés par une station) ne sont pas suivis.
+- Testée sur le réseau APRS-IS réel, sans tracker à nous : vos retours sont les bienvenus sur le
+  forum.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **Aucun appareil dans l'onglet Découverte** : les stations n'ont pas été entendues depuis le
+  démarrage. Vérifiez-les sur [aprs.fi](https://aprs.fi/) (même indicatif, même SSID) et attendez
+  leur prochain paquet.
+- **« Le serveur APRS-IS est injoignable »** : l'intégration réessaie seule, de 5 secondes à
+  5 minutes d'intervalle. Vérifiez que Gladys accède à Internet sur le port 14580, ou choisissez un
+  autre serveur.
+- **Un joker est ignoré** : il faut au moins 3 caractères avant le `*`.
+- Journaux détaillés : réglez `LOG_LEVEL=debug` sur l'intégration.

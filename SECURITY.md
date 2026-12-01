@@ -30,6 +30,12 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration stores nothing in `/data` and holds no secret: it logs in to APRS-IS with the
+passcode `-1` (receive only) and a public callsign. Its only outbound connection is a TCP
+connection to the APRS-IS server of the configuration (port 14580 by default); it opens no port.
+The APRS packets it receives are public and untrusted input: they are decoded without `eval`,
+bounded in length, and a packet that cannot be read is dropped.
+
 Out of scope: Gladys Assistant itself (see its
-[security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+[security policy](https://github.com/GladysAssistant/Gladys/security/policy)), the APRS-IS
+network and aprs.fi.

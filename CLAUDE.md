@@ -8,16 +8,17 @@ contributors.
 A Gladys Assistant **external integration**: a Node.js service (Node 22+, ESM,
 no build step) that runs in its own sandboxed Docker container and talks to
 Gladys through
-[`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js),
-its only runtime dependency. It started from the official JavaScript template.
+[`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js).
+Its only other runtime dependency is `js-aprs-fap` (APRS decoding). It started
+from the official JavaScript template.
 
 ## Commands
 
 ```bash
 npm install
 npm test                                  # node --test, the built-in runner
-node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test test/hub.test.js              # one file
+node --test --test-name-pattern "message" # tests whose name matches
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -31,16 +32,20 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+index.js                          SDK wiring only (src/app.js registers the handlers)
+src/app.js                        every SDK handler, waiting for the hub to start
+src/hub.js                        APRS-IS link, stations, states, scene events, widget nudges, status
+src/aprs/client.js                APRS-IS TCP client: login (passcode -1), keepalive watchdog, backoff
+src/aprs/decode.js                one APRS-IS line -> plain packet (js-aprs-fap), values checked
+src/devices.js                    station -> Gladys device (FEATURES, keys are forever) and states
+src/scenes.js                     scene action `get_station`
+src/widgets.js                    dashboard widget `stations`
+src/texts.js                      every text, in four languages
+src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults), callsigns, filter
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (en and fr mandatory)
+test/                             node --test, the SDK's fake Gladys and an in-memory APRS-IS
+test/fixtures/aprs-is/            lines captured on APRS-IS (callsigns and igates anonymized)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -78,8 +83,9 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** exists in English, French, German and Spanish: action
+  messages, manifest texts, widget texts, feature names, and
+  `docs/{en,fr,de,es}.md`, kept in sync (`test/i18n.test.js`).
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
 
@@ -259,3 +265,30 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## APRS-IS (vérifié en direct le 01/12/2026, aprsc 3.0.2)
+
+- Connexion TCP au port 14580, puis une ligne `user <CALL> pass -1 vers gladys-aprs <version> filter …`.
+  Le serveur répond `# logresp <CALL> unverified, server <NOM>` (N0CALL accepté), puis une ligne par
+  paquet, et une ligne `# aprsc …` **toutes les 20 s** comme keepalive : sans ligne pendant 90 s, le lien
+  est fermé et rouvert. Passcode -1 = connexion non vérifiée, **réception seule** : rien n'est jamais
+  émis, et le conteneur n'écrit rien après la connexion.
+- Filtre serveur : `b/` (paquets envoyés par ces indicatifs) et `g/` (messages adressés à ces
+  indicatifs), tous deux avec joker `*`. Le hub refait la sélection : un serveur peut en envoyer plus.
+- Les lignes sont en UTF-8 la plupart du temps, mais pas toujours (Latin-1, octets de contrôle dans le
+  Mic-E) : socket en `utf8`, caractères de contrôle et `U+FFFD` retirés des textes.
+- Décodage : `js-aprs-fap` 2.0.1 (MIT, aucune dépendance), portage de Ham::APRS::FAP. Unités : km/h, m,
+  et dans `wx` °C, **m/s pour le vent** (converti en km/h), hPa, mm, souvent en **chaînes**. Un champ
+  météo `...` (capteur absent) donne `undefined`. `course` 0 = inconnu (360 = nord). Les objets et items
+  (`;`, `)`) sont ignorés : leur position n'est pas celle de l'émetteur.
+- Un appareil par station entendue (indicatif + SSID, identifiant `station:<CALL>`), créé à la première
+  trame ; les fonctionnalités croissent avec ce que la station transmet et celles de l'appareil déjà
+  ajouté sont gardées au redémarrage (aucune perte de structure). 50 stations au plus (joker trop
+  large), 20 entrées, 3 caractères avant un `*`.
+- Messages : les accusés `ack`/`rej` et les définitions de télémétrie (`PARM.`, `UNIT.`, `EQNS.`,
+  `BITS.`, adressées à soi-même) ne sont pas des messages. Un message répété faute d'accusé (même
+  expéditeur, même id, même texte) ne déclenche qu'une fois en 30 min.
+- Les positions APRS sont publiques par nature (aprs.fi) : la position est publiée en texte
+  `lat, lon` ; la maison Gladys ne sort jamais du conteneur et n'est pas journalisée.
+- Test réel : `nc rotate.aprs2.net 14580` avec un filtre `r/` ou `p/` pour repérer des stations
+  actives, puis l'image en conteneur verrouillé contre APRS-IS avec le faux Gladys du SDK.
