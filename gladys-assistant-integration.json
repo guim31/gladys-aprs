@@ -1,177 +1,598 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "APRS",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Follow amateur radio APRS stations: position, distance, weather, messages. Receive only.",
+    "fr": "Suivez des stations radioamateur APRS : position, distance, météo, messages. Réception seule.",
+    "de": "Folge APRS-Stationen des Amateurfunks: Position, Entfernung, Wetter, Nachrichten. Nur Empfang.",
+    "es": "Siga estaciones APRS de radioaficionado: posición, distancia, tiempo, mensajes. Solo recepción."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-aprs:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-aprs/main/cover.png",
+  "categories": ["leisure", "vehicles", "environment"],
+  "transports": ["cloud"],
+  "location": true,
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Stations to follow",
+        "fr": "Stations à suivre",
+        "de": "Zu verfolgende Stationen",
+        "es": "Estaciones que seguir"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Gladys reads the APRS-IS network, which relays the APRS packets of radio amateurs worldwide, and only listens: nothing is ever transmitted. Enter the callsigns to follow, with their SSID (F4ABC-9 for a car, F4ABC-13 for a weather station...), separated by commas. F4ABC* follows every callsign starting with F4ABC (F4ABC-9, F4ABC-13...); F4ABC alone is SSID 0 only. A device appears in the Discovery tab when a station is heard.",
+        "fr": "Gladys lit le réseau APRS-IS, qui relaie les paquets APRS des radioamateurs du monde entier, et se contente d'écouter : rien n'est jamais émis. Saisissez les indicatifs à suivre, avec leur SSID (F4ABC-9 pour une voiture, F4ABC-13 pour une station météo…), séparés par des virgules. F4ABC* suit tous les indicatifs commençant par F4ABC (F4ABC-9, F4ABC-13…) ; F4ABC seul ne désigne que le SSID 0. Un appareil apparaît dans l'onglet Découverte dès qu'une station est entendue.",
+        "de": "Gladys liest das APRS-IS-Netz, das die APRS-Pakete von Funkamateuren weltweit weiterleitet, und hört nur zu: Es wird nie etwas gesendet. Gib die zu verfolgenden Rufzeichen mit ihrer SSID ein (F4ABC-9 für ein Auto, F4ABC-13 für eine Wetterstation…), durch Kommas getrennt. F4ABC* folgt allen Rufzeichen, die mit F4ABC beginnen (F4ABC-9, F4ABC-13…); F4ABC allein ist nur SSID 0. Ein Gerät erscheint im Tab Entdecken, sobald eine Station gehört wird.",
+        "es": "Gladys lee la red APRS-IS, que retransmite los paquetes APRS de los radioaficionados de todo el mundo, y solo escucha: nunca se transmite nada. Introduzca los indicativos que desea seguir, con su SSID (F4ABC-9 para un coche, F4ABC-13 para una estación meteorológica…), separados por comas. F4ABC* sigue todos los indicativos que empiezan por F4ABC (F4ABC-9, F4ABC-13…); F4ABC solo designa el SSID 0. Aparece un dispositivo en la pestaña Descubrimiento en cuanto se recibe una estación."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.aprs-is.net/",
+          "label": {
+            "en": "About APRS-IS",
+            "fr": "À propos d'APRS-IS",
+            "de": "Über APRS-IS",
+            "es": "Acerca de APRS-IS"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "callsigns",
+      "type": "string",
+      "label": {
+        "en": "Callsigns to follow",
+        "fr": "Indicatifs à suivre",
+        "de": "Zu verfolgende Rufzeichen",
+        "es": "Indicativos que seguir"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "F4ABC-9, F4ABC-13, F1XYZ*",
+        "fr": "F4ABC-9, F4ABC-13, F1XYZ*",
+        "de": "F4ABC-9, F4ABC-13, F1XYZ*",
+        "es": "F4ABC-9, F4ABC-13, F1XYZ*"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "my_callsign",
+      "type": "string",
+      "label": {
+        "en": "Your callsign (optional)",
+        "fr": "Votre indicatif (facultatif)",
+        "de": "Dein Rufzeichen (optional)",
+        "es": "Su indicativo (opcional)"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Used to log in to APRS-IS, without passcode: the connection stays receive only. Empty: N0CALL, the anonymous login.",
+        "fr": "Sert à se connecter à APRS-IS, sans code : la connexion reste en réception seule. Vide : N0CALL, la connexion anonyme.",
+        "de": "Dient zur Anmeldung bei APRS-IS, ohne Passcode: Die Verbindung bleibt reiner Empfang. Leer: N0CALL, die anonyme Anmeldung.",
+        "es": "Sirve para conectarse a APRS-IS, sin código: la conexión sigue siendo solo de recepción. Vacío: N0CALL, la conexión anónima."
+      },
+      "placeholder": {
+        "en": "N0CALL",
+        "fr": "N0CALL",
+        "de": "N0CALL",
+        "es": "N0CALL"
+      },
+      "required": false
     },
     {
-      "key": "unit",
+      "key": "server",
+      "type": "string",
+      "label": {
+        "en": "APRS-IS server",
+        "fr": "Serveur APRS-IS",
+        "de": "APRS-IS-Server",
+        "es": "Servidor APRS-IS"
+      },
+      "description": {
+        "en": "rotate.aprs2.net picks a server of the APRS-IS network for you. To choose a region: euro.aprs2.net, noam.aprs2.net...",
+        "fr": "rotate.aprs2.net choisit pour vous un serveur du réseau APRS-IS. Pour choisir une région : euro.aprs2.net, noam.aprs2.net…",
+        "de": "rotate.aprs2.net wählt für dich einen Server des APRS-IS-Netzes. Für eine Region: euro.aprs2.net, noam.aprs2.net…",
+        "es": "rotate.aprs2.net elige por usted un servidor de la red APRS-IS. Para elegir una región: euro.aprs2.net, noam.aprs2.net…"
+      },
+      "placeholder": {
+        "en": "rotate.aprs2.net:14580",
+        "fr": "rotate.aprs2.net:14580",
+        "de": "rotate.aprs2.net:14580",
+        "es": "rotate.aprs2.net:14580"
+      },
+      "required": false,
+      "default": "rotate.aprs2.net:14580"
+    },
+    {
+      "key": "home_section",
+      "type": "section",
+      "label": {
+        "en": "Distance and home",
+        "fr": "Distance et maison",
+        "de": "Entfernung und Zuhause",
+        "es": "Distancia y casa"
+      },
+      "description": {
+        "en": "The distance is measured from the location of your Gladys house (Settings → Houses). A station is at home within the radius below: use its At home feature or the arrival and departure triggers in scenes, for a car fitted with an APRS tracker for instance.",
+        "fr": "La distance est mesurée depuis l'emplacement de votre maison Gladys (Paramètres → Maisons). Une station est à la maison dans le rayon ci-dessous : utilisez sa fonctionnalité À la maison ou les déclencheurs d'arrivée et de départ dans les scènes, pour une voiture équipée d'un tracker APRS par exemple.",
+        "de": "Die Entfernung wird vom Standort deines Gladys-Hauses gemessen (Einstellungen → Häuser). Eine Station ist innerhalb des Radius unten zu Hause: Nutze ihre Funktion Zu Hause oder die Auslöser Ankunft und Abfahrt in Szenen, etwa für ein Auto mit APRS-Tracker.",
+        "es": "La distancia se mide desde la ubicación de su casa Gladys (Ajustes → Casas). Una estación está en casa dentro del radio indicado: utilice su función En casa o los disparadores de llegada y salida en las escenas, por ejemplo para un coche con un rastreador APRS."
+      }
+    },
+    {
+      "key": "house",
+      "type": "string",
+      "label": {
+        "en": "Gladys house (optional)",
+        "fr": "Maison Gladys (facultatif)",
+        "de": "Gladys-Haus (optional)",
+        "es": "Casa Gladys (opcional)"
+      },
+      "placeholder": {
+        "en": "Name of the house, empty: the first located one",
+        "fr": "Nom de la maison, vide : la première localisée",
+        "de": "Name des Hauses, leer: das erste mit Standort",
+        "es": "Nombre de la casa, vacío: la primera ubicada"
+      },
+      "required": false
+    },
+    {
+      "key": "home_radius",
+      "type": "number",
+      "label": {
+        "en": "Home radius (meters)",
+        "fr": "Rayon de la maison (mètres)",
+        "de": "Radius des Zuhauses (Meter)",
+        "es": "Radio de la casa (metros)"
+      },
+      "required": false,
+      "default": 200,
+      "min": 20,
+      "max": 50000
+    },
+    {
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "label": {
+        "en": "Language of the names and texts",
+        "fr": "Langue des noms et des textes",
+        "de": "Sprache der Namen und Texte",
+        "es": "Idioma de los nombres y textos"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 45
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "home_arrival",
+      "label": {
+        "en": "APRS station arrives home",
+        "fr": "Une station APRS arrive à la maison",
+        "de": "APRS-Station kommt nach Hause",
+        "es": "Una estación APRS llega a casa"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The station was away and its last position is now within the home radius.",
+        "fr": "La station était absente et sa dernière position est maintenant dans le rayon de la maison.",
+        "de": "Die Station war unterwegs und ihre letzte Position liegt jetzt im Radius des Zuhauses.",
+        "es": "La estación estaba fuera y su última posición está ahora dentro del radio de la casa."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "station",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Name der Station",
+            "es": "Nombre de la estación"
+          }
+        },
+        {
+          "key": "time",
+          "type": "string",
+          "label": {
+            "en": "Time of the packet",
+            "fr": "Heure du paquet",
+            "de": "Zeit des Pakets",
+            "es": "Hora del paquete"
+          }
+        },
+        {
+          "key": "distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance from home (km)",
+            "fr": "Distance de la maison (km)",
+            "de": "Entfernung von zu Hause (km)",
+            "es": "Distancia de casa (km)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "home_departure",
+      "label": {
+        "en": "APRS station leaves home",
+        "fr": "Une station APRS quitte la maison",
+        "de": "APRS-Station verlässt das Zuhause",
+        "es": "Una estación APRS sale de casa"
+      },
+      "description": {
+        "en": "The station was at home and its last position is now outside the home radius.",
+        "fr": "La station était à la maison et sa dernière position est maintenant hors du rayon de la maison.",
+        "de": "Die Station war zu Hause und ihre letzte Position liegt jetzt außerhalb des Radius.",
+        "es": "La estación estaba en casa y su última posición está ahora fuera del radio de la casa."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "station",
+          "type": "string",
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Name der Station",
+            "es": "Nombre de la estación"
+          }
+        },
+        {
+          "key": "time",
+          "type": "string",
+          "label": {
+            "en": "Time of the packet",
+            "fr": "Heure du paquet",
+            "de": "Zeit des Pakets",
+            "es": "Hora del paquete"
+          }
+        },
+        {
+          "key": "distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance from home (km)",
+            "fr": "Distance de la maison (km)",
+            "de": "Entfernung von zu Hause (km)",
+            "es": "Distancia de casa (km)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "message_received",
+      "label": {
+        "en": "APRS message received",
+        "fr": "Message APRS reçu",
+        "de": "APRS-Nachricht empfangen",
+        "es": "Mensaje APRS recibido"
+      },
+      "description": {
+        "en": "An APRS message addressed to a followed callsign went through APRS-IS (each message once).",
+        "fr": "Un message APRS adressé à un indicatif suivi est passé par APRS-IS (chaque message une fois).",
+        "de": "Eine APRS-Nachricht an ein verfolgtes Rufzeichen lief über APRS-IS (jede Nachricht einmal).",
+        "es": "Un mensaje APRS dirigido a un indicativo seguido pasó por APRS-IS (cada mensaje una vez)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "station",
+          "type": "string",
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Name der Station",
+            "es": "Nombre de la estación"
+          }
+        },
+        {
+          "key": "from",
+          "type": "string",
+          "label": {
+            "en": "Sender callsign",
+            "fr": "Indicatif de l'expéditeur",
+            "de": "Rufzeichen des Absenders",
+            "es": "Indicativo del remitente"
+          }
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Message text",
+            "fr": "Texte du message",
+            "de": "Text der Nachricht",
+            "es": "Texto del mensaje"
+          }
+        },
+        {
+          "key": "time",
+          "type": "string",
+          "label": {
+            "en": "Time of the message",
+            "fr": "Heure du message",
+            "de": "Zeit der Nachricht",
+            "es": "Hora del mensaje"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "get_station",
+      "label": {
+        "en": "Get the state of an APRS station",
+        "fr": "Lire l'état d'une station APRS",
+        "de": "Zustand einer APRS-Station abfragen",
+        "es": "Leer el estado de una estación APRS"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "A sentence such as \"F4ABC-9 is 12 km from home\", and the position, speed, weather, messages.",
+        "fr": "Une phrase comme « F4ABC-9 est à 12 km de la maison », et la position, la vitesse, la météo, les messages.",
+        "de": "Ein Satz wie „F4ABC-9 ist 12 km von zu Hause entfernt“ sowie Position, Tempo, Wetter, Nachrichten.",
+        "es": "Una frase como «F4ABC-9 está a 12 km de casa», y la posición, la velocidad, el tiempo, los mensajes."
+      },
+      "timeout_seconds": 10,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Station",
+            "es": "Estación"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "sentence",
+          "type": "string",
+          "label": {
+            "en": "Sentence",
+            "fr": "Phrase",
+            "de": "Satz",
+            "es": "Frase"
+          }
+        },
+        {
+          "key": "station",
+          "type": "string",
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Name der Station",
+            "es": "Nombre de la estación"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Presence",
+            "fr": "Présence",
+            "de": "Anwesenheit",
+            "es": "Presencia"
+          }
+        },
+        {
+          "key": "at_home",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "At home",
+            "fr": "À la maison",
+            "de": "Zu Hause",
+            "es": "En casa"
+          }
+        },
+        {
+          "key": "distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance from home (km, -1 unknown)",
+            "fr": "Distance de la maison (km, -1 inconnue)",
+            "de": "Entfernung von zu Hause (km, -1 unbekannt)",
+            "es": "Distancia de casa (km, -1 desconocida)"
+          }
+        },
+        {
+          "key": "position",
+          "type": "string",
+          "label": {
+            "en": "Position (latitude, longitude)",
+            "fr": "Position (latitude, longitude)",
+            "de": "Position (Breite, Länge)",
+            "es": "Posición (latitud, longitud)"
+          }
+        },
+        {
+          "key": "speed_kmh",
+          "type": "number",
+          "label": {
+            "en": "Speed (km/h, -1 unknown)",
+            "fr": "Vitesse (km/h, -1 inconnue)",
+            "de": "Geschwindigkeit (km/h, -1 unbekannt)",
+            "es": "Velocidad (km/h, -1 desconocida)"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature (°C, -100 unknown)",
+            "fr": "Température (°C, -100 inconnue)",
+            "de": "Temperatur (°C, -100 unbekannt)",
+            "es": "Temperatura (°C, -100 desconocida)"
+          }
+        },
+        {
+          "key": "last_heard",
+          "type": "string",
+          "label": {
+            "en": "Time of the last packet",
+            "fr": "Heure du dernier paquet",
+            "de": "Zeit des letzten Pakets",
+            "es": "Hora del último paquete"
+          }
+        },
+        {
+          "key": "comment",
+          "type": "string",
+          "label": {
+            "en": "Comment",
+            "fr": "Commentaire",
+            "de": "Kommentar",
+            "es": "Comentario"
+          }
+        },
+        {
+          "key": "last_message",
+          "type": "string",
+          "label": {
+            "en": "Last message",
+            "fr": "Dernier message",
+            "de": "Letzte Nachricht",
+            "es": "Último mensaje"
+          }
+        },
+        {
+          "key": "map_url",
+          "type": "string",
+          "label": {
+            "en": "aprs.fi link",
+            "fr": "Lien aprs.fi",
+            "de": "aprs.fi-Link",
+            "es": "Enlace aprs.fi"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "stations",
+      "label": {
+        "en": "APRS stations",
+        "fr": "Stations APRS",
+        "de": "APRS-Stationen",
+        "es": "Estaciones APRS"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Every followed station with its distance, its last packet and its details.",
+        "fr": "Chaque station suivie avec sa distance, son dernier paquet et ses détails.",
+        "de": "Jede verfolgte Station mit Entfernung, letztem Paket und Details.",
+        "es": "Cada estación seguida con su distancia, su último paquete y sus detalles."
+      },
+      "icon": "radio",
+      "settings": [
+        {
+          "key": "show_map_links",
+          "type": "boolean",
+          "label": {
+            "en": "aprs.fi links",
+            "fr": "Liens aprs.fi",
+            "de": "aprs.fi-Links",
+            "es": "Enlaces aprs.fi"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }

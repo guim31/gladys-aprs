@@ -1,41 +1,42 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene actions (manifest `scene_actions`, Gladys 5.1+).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// `get_station`: where is this station, and what did it last say? A ready-made
+// sentence for a message or a voice answer, and the raw values for conditions
+// (`at_home`, `distance_km`, `temperature`...). Read from what APRS-IS already
+// pushed: no request, instant. -1 means unknown for the distance and the
+// speed, -100 for the temperature.
 // -----------------------------------------------------------------------------
 
-import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { fail } from './hub.js';
+import { aprsFiUrl } from './widgets.js';
+import { formatPosition, formatTime, PRESENCE_LABELS, stationSentence } from './texts.js';
 
-const logger = createLogger({ name: 'scenes' });
+const orUnknown = (value) => (value === null || value === undefined ? -1 : value);
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  async get_station(hub, { fields = {} }) {
+    const language = hub.config?.language ?? 'fr';
+    const station = hub.stationOf(fields.device);
+    if (!station) {
+      fail('unknown_station');
+    }
+    const view = hub.view(station);
+    const now = hub.now();
+    return {
+      sentence: stationSentence(view, language, now),
+      station: view.name,
+      status: (PRESENCE_LABELS[language] ?? PRESENCE_LABELS.en)[view.status],
+      at_home: view.atHome === true,
+      distance_km: view.distanceKm === null ? -1 : Math.round(view.distanceKm * 10) / 10,
+      position: view.position ? formatPosition(view.position) : '',
+      speed_kmh: orUnknown(view.speed),
+      // -1 °C is a real temperature: -100 (below the decoded range) is unknown.
+      temperature: view.weather.temperature ?? -100,
+      last_heard: view.lastHeard === null ? '' : formatTime(view.lastHeard, language, now),
+      comment: view.comment,
+      last_message: view.lastMessage ? `${view.lastMessage.from}: ${view.lastMessage.text}` : '',
+      map_url: aprsFiUrl([view.callsign]),
+    };
   },
 };

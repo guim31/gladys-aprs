@@ -1,61 +1,89 @@
-# Demo Devices Template
+# APRS
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Follow amateur radio **APRS** stations in Gladys: the tracker of a car, a hand-held radio, a
+weather station, a digipeater. The integration reads the worldwide **APRS-IS** network, which
+relays the packets heard by thousands of receiving stations (igates).
+
+**Receive only: nothing is ever transmitted.** The integration logs in to APRS-IS without
+passcode (`pass -1`), which the network only allows to listen. You do not need a radio, nor a
+licence, to follow a station; you need one to own a tracker.
 
 ## What you get
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+One device per station heard, named after its callsign with its SSID (`F4ABC-9`). A station only
+gets the features it has reported:
+
+- **Position** (latitude, longitude, as text), **Distance from home** (km) and **At home**, when
+  your Gladys house is located;
+- **Speed** (km/h), **Course** (degrees) and **Altitude** (m) of a moving station;
+- **Last packet** (date and time) and **Comment** (the comment or status text of the station);
+- **Last message**: the last APRS message addressed to the station (`F1XYZ: text`);
+- for a weather station: **Temperature**, **Humidity**, **Pressure** (hPa), **Wind**, **Wind gust**
+  (km/h), **Wind direction**, **Rain (last hour)** and **Rain (24 h)**.
+
+When a station reports something new (its first speed, a first message), its device gains the
+feature: Gladys offers to update it in the Discovery tab.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
-
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+1. Install the integration, then open its configuration.
+2. **Callsigns to follow**: the callsigns with their SSID, separated by commas, for instance
+   `F4ABC-9, F4ABC-13`. A wildcard follows every callsign that starts the same: `F4ABC*` (F4ABC-9, F4ABC-13… and F4ABCD too); `F4ABC` alone is SSID 0 only. At most 20 entries,
+   at least 3 characters before a `*`, and 50 stations in all.
+3. **Your callsign** (optional): the login on APRS-IS. Empty, the anonymous `N0CALL` is used.
+4. **APRS-IS server**: `rotate.aprs2.net:14580` by default, a server of the network picked for
+   you. `euro.aprs2.net`, `noam.aprs2.net`, `asia.aprs2.net`… choose a region.
+5. **Gladys house** and **Home radius**: the distance is measured from the location of the house
+   (Settings → Houses); a station is at home within the radius (200 m by default).
+6. **Language of the names and texts**: feature names, sentences, times.
+7. Click **Test the connection**, then open the **Discovery** tab once the stations have been
+   heard (a tracker beacons every 1 to 30 minutes) and add them.
 
 ## Actions
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+- **Test the connection**: logs in to the APRS-IS server with your callsigns and reports the
+  server that answered.
 
 ## Scenes
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+Triggers:
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+- **APRS station arrives home** and **APRS station leaves home**: the last position crossed the
+  home radius (the first position after a start is a reference, not a move). Variables: station,
+  time, distance.
+- **APRS message received**: a message addressed to a followed callsign, once even if the sender
+  repeats it. Variables: station, sender callsign, text, time.
+
+Leave the station empty to react to every followed station.
+
+Action **Get the state of an APRS station**: a sentence such as "F4ABC-9 is 12.3 km from home,
+last packet at 14:05.", and the position, distance, speed, temperature, comment, last message and
+an aprs.fi link, for a message or a condition. The distance and the speed are -1 when unknown, the temperature -100.
+
+The values of the devices (distance, at home, temperature…) also work in the usual scene
+conditions and "device state" triggers.
 
 ## Dashboard
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+Widget **APRS stations**: every followed station with its distance or "At home", and the time of
+its last packet. Tap a station for its details (position, speed, weather, comment, last message)
+and its page on aprs.fi; a setting hides the aprs.fi links.
+
+## Limits
+
+- **Receive only**: the integration cannot send a message nor a position, by design.
+- APRS-IS only carries what an igate has heard: a tracker out of range of every igate stays
+  silent, and its last position stays the last one known.
+- After a restart, the values come back with the next packet of each station.
+- Objects and items (repeaters, events announced by a station) are not followed.
+- Tested against the live APRS-IS network, without a tracker of our own: feedback welcome on the
+  forum.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **No device in the Discovery tab**: the stations have not been heard since the start. Check
+  them on [aprs.fi](https://aprs.fi/) (same callsign, same SSID) and wait for their next packet.
+- **"The APRS-IS server cannot be reached"**: the integration retries by itself, 5 seconds to
+  5 minutes apart. Check that Gladys reaches the Internet on port 14580, or choose another server.
+- **A wildcard is ignored**: it needs at least 3 characters before the `*`.
+- Detailed logs: set `LOG_LEVEL=debug` on the integration.
