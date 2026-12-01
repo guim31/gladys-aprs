@@ -133,6 +133,7 @@ export class Hub {
     this.queue = Promise.resolve();
     this.stopped = false;
     this.overflowWarned = false;
+    this.everUp = false;
   }
 
   // --- lifecycle -------------------------------------------------------------
@@ -241,6 +242,7 @@ export class Hub {
 
   #up(server) {
     this.server = server;
+    this.everUp = true;
     const { host, port } = this.config.server;
     logger.info(
       `${this.problem ? 'Back on' : 'Connected to'} APRS-IS ${host}:${port} (server ${server}), following ${this.config.patterns.join(', ')}`,
@@ -254,7 +256,9 @@ export class Hub {
     const code = err instanceof AprsIsError && err.code === 'refused' ? 'refused' : 'unreachable';
     if (this.problem === null) {
       // One line per outage, not one per attempt.
-      logger.warn(`APRS-IS link lost: ${err.message}. Reconnecting.`);
+      logger.warn(
+        `${this.everUp ? 'APRS-IS link lost' : 'Cannot reach APRS-IS'}: ${err.message}. Reconnecting.`,
+      );
     } else {
       logger.debug(`APRS-IS still down: ${err.message}`);
     }
