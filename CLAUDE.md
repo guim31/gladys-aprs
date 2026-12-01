@@ -288,6 +288,13 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Messages : les accusés `ack`/`rej` et les définitions de télémétrie (`PARM.`, `UNIT.`, `EQNS.`,
   `BITS.`, adressées à soi-même) ne sont pas des messages. Un message répété faute d'accusé (même
   expéditeur, même id, même texte) ne déclenche qu'une fois en 30 min.
+- **Paquets tiers** (`}` : un igate ou un digipeater qui relaie le paquet d'un autre) : js-aprs-fap
+  donne la position du paquet interne au relais. Ignorés, comme objets et items.
+- Arrivée/départ : publiés **après** les états (une scène lit le nouvel « à la maison »), avec une
+  hystérésis (on ne quitte la maison qu'au-delà de 1,25 fois le rayon) contre le bruit GPS d'un tracker
+  garé en limite. Les fonctionnalités « maison » d'un appareil déjà ajouté restent même si la maison
+  Gladys n'est pas lue au démarrage.
+- `get_station` : -1 = inconnu pour la distance et la vitesse, **-100** pour la température (-1 °C existe).
 - Les positions APRS sont publiques par nature (aprs.fi) : la position est publiée en texte
   `lat, lon` ; la maison Gladys ne sort jamais du conteneur et n'est pas journalisée.
 - Test réel : `nc rotate.aprs2.net 14580` avec un filtre `r/` ou `p/` pour repérer des stations

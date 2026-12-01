@@ -143,7 +143,11 @@ export class Hub {
     this.#restoreStations();
     await this.#readHouse();
     this.#every(this.timings.heartbeatCheck, () =>
-      this.#serialized(() => this.publishAllStates({ heartbeat: this.timings.heartbeat })),
+      this.#serialized(async () => {
+        // A refused publication of the devices is sent again here.
+        await this.publishDevices();
+        await this.publishAllStates({ heartbeat: this.timings.heartbeat });
+      }),
     );
     this.#every(this.timings.houseRefresh, () => this.#serialized(() => this.#refreshHouse()));
     await this.#serialized(() => this.publishDevices({ force: true }));
@@ -170,7 +174,7 @@ export class Hub {
     }
     await this.#readHouse();
     await this.#serialized(async () => {
-      this.#updateHome({ events: false });
+      this.#updateHome();
       await this.publishDevices({ force: true });
       await this.publishAllStates();
     });
@@ -223,6 +227,11 @@ export class Hub {
     if (this.config.invalidCallsigns.length > 0) {
       logger.warn(`Ignored entries, not callsigns: ${this.config.invalidCallsigns.join(', ')}`);
     }
+    if (this.config.droppedCallsigns.length > 0) {
+      logger.warn(
+        `Only 20 entries are followed: ${this.config.droppedCallsigns.join(', ')} ignored`,
+      );
+    }
     const link = new AprsIsLink({
       host: this.config.server.host,
       port: this.config.server.port,
@@ -274,12 +283,16 @@ export class Hub {
     }
     if (packet.message) {
       if (isTracked(packet.message.to, this.config.patterns)) {
-        this.#serialized(() => this.#applyMessage(packet)).catch(() => {});
+        this.#serialized(() => this.#applyMessage(packet)).catch((err) =>
+          logger.debug(`Message not handled: ${err.message}`),
+        );
       }
       return;
     }
     if (isTracked(packet.from, this.config.patterns)) {
-      this.#serialized(() => this.#applyPacket(packet)).catch(() => {});
+      this.#serialized(() => this.#applyPacket(packet)).catch((err) =>
+        logger.debug(`Packet not handled: ${err.message}`),
+      );
     }
   }
 
@@ -338,12 +351,19 @@ export class Hub {
       station.keys.add('comment');
     }
     logger.debug(`Packet from ${station.callsign}`);
-    const homeChanged = this.#updateStationHome(station, { events: true });
+    const homeChanged = this.#updateStationHome(station);
     if (station.keys.size !== before || this.lastDevicesSignature === null) {
       await this.publishDevices();
     }
     await this.#publish(this.#statesOf(station));
-    if (homeChanged || station.keys.size !== before) {
+    // The event after the states: a scene it starts reads the new "at home".
+    if (homeChanged.event) {
+      await this.#sceneEvent(homeChanged.event, station, {
+        time: formatTime(station.lastHeard, this.config.language, this.now()),
+        distance_km: Math.round(this.view(station).distanceKm * 10) / 10,
+      });
+    }
+    if (homeChanged.changed || station.keys.size !== before) {
       this.refreshWidget();
     }
   }
@@ -356,9 +376,12 @@ export class Hub {
         this.messages.delete(key);
       }
     }
+    // A message with an id is sent again until acknowledged: one event. One
+    // without an id ("73", "OK") may be repeated on purpose: one minute only.
     const key = `${packet.from}>${to}:${id}:${text}`;
-    if (this.messages.has(key)) {
-      return; // the same message sent again until acknowledged
+    const seen = this.messages.get(key);
+    if (seen !== undefined && (id !== '' || now - seen < 60_000)) {
+      return;
     }
     this.messages.set(key, now);
     const station = this.#station(to);
@@ -391,7 +414,7 @@ export class Hub {
       const station = newStation(callsign);
       for (const feature of device.features ?? []) {
         const key = featureKeyOf(feature.external_id);
-        if (FEATURE_KEYS.includes(key) && !['distance_home', 'at_home'].includes(key)) {
+        if (FEATURE_KEYS.includes(key)) {
           station.keys.add(key);
         }
       }
@@ -460,36 +483,43 @@ export class Hub {
     const before = JSON.stringify(this.house);
     await this.#readHouse();
     if (JSON.stringify(this.house) !== before) {
-      this.#updateHome({ events: false });
+      this.#updateHome();
       await this.publishDevices();
       await this.publishAllStates();
     }
   }
 
-  #updateHome({ events }) {
+  #updateHome() {
     for (const station of this.stations.values()) {
-      this.#updateStationHome(station, { events });
+      this.#updateStationHome(station, { initial: true });
     }
   }
 
-  /** Recomputes "at home"; fires the arrival/departure events on a change. */
-  #updateStationHome(station, { events }) {
+  /**
+   * Recomputes "at home", and says which event the change is: arrival or
+   * departure. A station at home only leaves beyond 1.25 times the radius, so
+   * a parked tracker on the edge does not flap with the GPS jitter. The first
+   * position after a start, a house change or a configuration change is a
+   * reference, not a move (`initial`).
+   * @returns {{ changed: boolean, event: string | null }}
+   */
+  #updateStationHome(station, { initial = false } = {}) {
     const previous = station.atHome;
-    station.atHome =
-      station.position && this.house
-        ? haversineKm(station.position, this.house) * 1000 <= this.config.homeRadius
-        : null;
-    const changed = previous !== station.atHome;
-    // The first position after a start is a reference, not a move.
-    if (events && changed && previous !== null && station.atHome !== null) {
-      const view = this.view(station);
-      const data = {
-        time: formatTime(station.lastHeard, this.config.language, this.now()),
-        distance_km: view.distanceKm === null ? -1 : Math.round(view.distanceKm * 10) / 10,
-      };
-      this.#sceneEvent(station.atHome ? TRIGGERS.arrival : TRIGGERS.departure, station, data);
+    if (!station.position || !this.house) {
+      station.atHome = null;
+    } else {
+      const meters = haversineKm(station.position, this.house) * 1000;
+      const radius = this.config.homeRadius;
+      station.atHome = previous === true && !initial ? meters <= radius * 1.25 : meters <= radius;
     }
-    return changed;
+    const changed = previous !== station.atHome;
+    const event =
+      !initial && changed && previous !== null && station.atHome !== null
+        ? station.atHome
+          ? TRIGGERS.arrival
+          : TRIGGERS.departure
+        : null;
+    return { changed, event };
   }
 
   async #sceneEvent(key, station, data) {
@@ -596,7 +626,9 @@ export class Hub {
       return;
     }
     const wait = this.lastWidgetRefresh + this.timings.widgetGap - this.now();
-    if (now || wait <= 0) {
+    // `now` is only a wish: the core drops a nudge within 10 s of the last.
+    void now;
+    if (wait <= 0) {
       clearTimeout(this.widgetTimer);
       this.widgetTimer = null;
       this.lastWidgetRefresh = this.now();

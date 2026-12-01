@@ -28,7 +28,7 @@ feature: Gladys offers to update it in the Discovery tab.
 
 1. Install the integration, then open its configuration.
 2. **Callsigns to follow**: the callsigns with their SSID, separated by commas, for instance
-   `F4ABC-9, F4ABC-13`. A wildcard follows every SSID of a callsign: `F4ABC*`. At most 20 entries,
+   `F4ABC-9, F4ABC-13`. A wildcard follows every callsign that starts the same: `F4ABC*` (F4ABC-9, F4ABC-13… and F4ABCD too); `F4ABC` alone is SSID 0 only. At most 20 entries,
    at least 3 characters before a `*`, and 50 stations in all.
 3. **Your callsign** (optional): the login on APRS-IS. Empty, the anonymous `N0CALL` is used.
 4. **APRS-IS server**: `rotate.aprs2.net:14580` by default, a server of the network picked for
@@ -58,7 +58,7 @@ Leave the station empty to react to every followed station.
 
 Action **Get the state of an APRS station**: a sentence such as "F4ABC-9 is 12.3 km from home,
 last packet at 14:05.", and the position, distance, speed, temperature, comment, last message and
-an aprs.fi link, for a message or a condition. The numbers are -1 when unknown.
+an aprs.fi link, for a message or a condition. The distance and the speed are -1 when unknown, the temperature -100.
 
 The values of the devices (distance, at home, temperature…) also work in the usual scene
 conditions and "device state" triggers.

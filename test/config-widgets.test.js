@@ -23,13 +23,16 @@ test('callsigns: upper-cased, separated by commas, semicolons or spaces, dedupli
   assert.deepEqual(parseCallsigns('f4abc-9, F4ABC-13;f1xyz*  F4ABC-9'), {
     patterns: ['F4ABC-9', 'F4ABC-13', 'F1XYZ*'],
     invalid: [],
+    dropped: [],
   });
+  const many = Array.from({ length: 22 }, (_, i) => `F4AA${String.fromCharCode(65 + i)}`);
+  assert.deepEqual(parseCallsigns(many.join(',')).dropped, ['F4AAU', 'F4AAV']);
   // Too wide a wildcard, a bad SSID, punctuation: refused, and reported.
   assert.deepEqual(parseCallsigns('F*, F4*, F4ABC-123, F4/ABC, DB0TGO-14, F4ABC-WX').patterns, [
     'DB0TGO-14',
     'F4ABC-WX',
   ]);
-  assert.deepEqual(parseCallsigns(undefined), { patterns: [], invalid: [] });
+  assert.deepEqual(parseCallsigns(undefined), { patterns: [], invalid: [], dropped: [] });
 });
 
 test('matching: exact callsign, or every callsign of a wildcard', () => {

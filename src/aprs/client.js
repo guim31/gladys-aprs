@@ -135,6 +135,8 @@ export class AprsIsLink extends EventEmitter {
     this.retryDelay = this.timings.retryMin;
     this.retryTimer = null;
     this.idleTimer = null;
+    // Bumped by stop(): a session opened before it is dropped, not adopted.
+    this.generation = 0;
   }
 
   start() {
@@ -147,6 +149,7 @@ export class AprsIsLink extends EventEmitter {
 
   stop() {
     this.running = false;
+    this.generation += 1;
     clearTimeout(this.retryTimer);
     clearTimeout(this.idleTimer);
     this.retryTimer = null;
@@ -158,21 +161,26 @@ export class AprsIsLink extends EventEmitter {
     if (!this.running) {
       return;
     }
+    const generation = this.generation;
     let session;
     try {
       session = await openSession({
         ...this.options,
         timings: this.timings,
         onLine: (line) => {
-          this.#alive();
-          this.emit('line', line);
+          if (generation === this.generation) {
+            this.#alive();
+            this.emit('line', line);
+          }
         },
       });
     } catch (err) {
-      this.#retry(err);
+      if (generation === this.generation) {
+        this.#retry(err);
+      }
       return;
     }
-    if (!this.running) {
+    if (!this.running || generation !== this.generation) {
       session.socket.destroy();
       return;
     }

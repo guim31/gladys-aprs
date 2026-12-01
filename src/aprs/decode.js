@@ -10,7 +10,7 @@
 //
 // Objects and items (`;` and `)` packets) are dropped: their position is the
 // one of the thing announced (a repeater, a balloon), not of the station that
-// sent them.
+// sent them. Third-party packets (`}`) too, for the same reason.
 // -----------------------------------------------------------------------------
 
 import fap from 'js-aprs-fap';
@@ -123,6 +123,11 @@ export function decodeLine(line) {
     return null;
   }
   if (packet.objectname !== undefined || packet.itemname !== undefined) {
+    return null;
+  }
+  // A third-party packet (`}`) carries another station's packet: the decoder
+  // gives its position to the igate or digipeater that forwarded it.
+  if (typeof packet.body === 'string' && packet.body.startsWith('}')) {
     return null;
   }
   const from = packet.sourceCallsign.trim().toUpperCase();

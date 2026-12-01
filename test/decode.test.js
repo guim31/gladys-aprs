@@ -153,3 +153,12 @@ test('every line captured on APRS-IS decodes as expected', () => {
   assert.deepEqual(of('F4ZZH-3'), []);
   assert.deepEqual(of('F4ZZJ'), []);
 });
+
+test('a third-party packet is not the position of the igate that forwarded it', () => {
+  assert.equal(
+    decodeLine(
+      'F4ZZA>APRS,IGATE*,TCPIP:}F4ZZB-9>APRS,TCPIP,F4ZZA*:!4903.50N/07201.75W>000/000 inner',
+    ),
+    null,
+  );
+});

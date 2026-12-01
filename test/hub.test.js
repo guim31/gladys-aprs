@@ -285,3 +285,45 @@ test('a heartbeat re-sends unchanged values', async (t) => {
   const sent = world.gladys.fake.states.slice(count).map((s) => s.device_feature_external_id);
   assert.ok(sent.includes(feature('F4ZZE-WX', 'humidity')));
 });
+
+test('a station on the edge of the radius does not flap; the event follows the state', async (t) => {
+  const world = await createWorld({ config: { callsigns: 'F4ZZA-9', home_radius: 1000 } });
+  t.after(() => world.app.stop());
+  const events = () => world.gladys.fake.sceneEvents.map((e) => e.key);
+  world.aprs.send(position('F4ZZA-9', FAR));
+  await settle(20);
+  await addAll(world);
+  // At home (~ 30 m), then 1.1 km away: inside 1.25 times the radius, still home.
+  world.aprs.send(position('F4ZZA-9', NEAR));
+  await settle(20);
+  const states = world.gladys.fake.states.length;
+  const arrival = world.gladys.fake.sceneEvents.length;
+  assert.deepEqual(events(), [TRIGGERS.arrival]);
+  assert.ok(states > 0 && arrival === 1);
+  world.aprs.send(position('F4ZZA-9', '4851.40N/00222.03E'));
+  await settle(20);
+  assert.deepEqual(events(), [TRIGGERS.arrival]);
+  assert.equal(last(world, 'F4ZZA-9', 'at_home'), 1);
+  world.aprs.send(position('F4ZZA-9', FAR));
+  await settle(20);
+  assert.deepEqual(events(), [TRIGGERS.arrival, TRIGGERS.departure]);
+  // The state was published before the event fired.
+  const order = world.gladys.fake.requests.map((r) => r.path);
+  const lastState = order.findLastIndex((path) => /state/.test(path) && !/scene/.test(path));
+  const lastEvent = order.findLastIndex((path) => /scene/.test(path));
+  assert.ok(lastState < lastEvent, order.slice(-4).join(' '));
+});
+
+test('a house missing at a restart does not remove the home features of an added device', async (t) => {
+  const world = await createWorld({ config: { callsigns: 'F4ZZA-9' } });
+  t.after(() => world.app.stop());
+  world.aprs.send(position('F4ZZA-9', FAR));
+  await settle(20);
+  await addAll(world);
+  const devices = world.gladys.fake.devices;
+  world.app.stop();
+  const again = await createWorld({ config: { callsigns: 'F4ZZA-9' }, devices, houses: [] });
+  t.after(() => again.app.stop());
+  const keys = keysOf(again.gladys.fake.discoveredDevices[0]);
+  assert.ok(keys.includes('at_home') && keys.includes('distance_home'), keys.join(','));
+});

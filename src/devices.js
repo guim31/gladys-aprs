@@ -115,8 +115,10 @@ export function callsignOf(gladys, externalId) {
 }
 
 /**
- * The feature keys a station has: those it reported (`station.keys`), the
- * home ones with a position and a house, and always the last packet.
+ * The feature keys a station has: those it reported (`station.keys`, which
+ * also holds the features of its device already added in Gladys, home ones
+ * included: a house read later or not at all never shrinks it), the home ones
+ * with a position and a house, and always the last packet.
  */
 export function featureKeysOf(station, { hasHouse }) {
   const keys = new Set(station.keys);

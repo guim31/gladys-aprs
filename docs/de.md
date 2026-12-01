@@ -28,7 +28,7 @@ Gerät die Funktion dazu: Gladys bietet im Tab Entdecken an, es zu aktualisieren
 
 1. Installiere die Integration und öffne ihre Konfiguration.
 2. **Zu verfolgende Rufzeichen**: die Rufzeichen mit SSID, durch Kommas getrennt, zum Beispiel
-   `F4ABC-9, F4ABC-13`. Ein Platzhalter folgt allen SSIDs eines Rufzeichens: `F4ABC*`. Höchstens
+   `F4ABC-9, F4ABC-13`. Ein Platzhalter folgt allen Rufzeichen mit demselben Anfang: `F4ABC*` (F4ABC-9, F4ABC-13… und auch F4ABCD); `F4ABC` allein ist nur SSID 0. Höchstens
    20 Einträge, mindestens 3 Zeichen vor einem `*` und insgesamt 50 Stationen.
 3. **Dein Rufzeichen** (optional): die Anmeldung bei APRS-IS. Leer wird das anonyme `N0CALL`
    verwendet.
@@ -60,8 +60,8 @@ Lass die Station leer, um auf alle verfolgten Stationen zu reagieren.
 
 Aktion **Zustand einer APRS-Station abfragen**: ein Satz wie „F4ABC-9 ist 12,3 km von zu Hause
 entfernt, letztes Paket um 14:05.“ sowie Position, Entfernung, Geschwindigkeit, Temperatur,
-Kommentar, letzte Nachricht und ein aprs.fi-Link, für eine Nachricht oder eine Bedingung. Die
-Zahlen sind -1, wenn sie unbekannt sind.
+Kommentar, letzte Nachricht und ein aprs.fi-Link, für eine Nachricht oder eine Bedingung. Entfernung
+und Geschwindigkeit sind -1, wenn sie unbekannt sind, die Temperatur -100.
 
 Die Werte der Geräte (Entfernung, zu Hause, Temperatur…) funktionieren auch in den üblichen
 Bedingungen und Auslösern „Gerätezustand“ der Szenen.

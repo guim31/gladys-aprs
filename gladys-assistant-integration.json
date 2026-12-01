@@ -26,10 +26,10 @@
         "es": "Estaciones que seguir"
       },
       "description": {
-        "en": "Gladys reads the APRS-IS network, which relays the APRS packets of radio amateurs worldwide, and only listens: nothing is ever transmitted. Enter the callsigns to follow, with their SSID (F4ABC-9 for a car, F4ABC-13 for a weather station...), separated by commas. F4ABC* follows every SSID of F4ABC. A device appears in the Discovery tab when a station is heard.",
-        "fr": "Gladys lit le réseau APRS-IS, qui relaie les paquets APRS des radioamateurs du monde entier, et se contente d'écouter : rien n'est jamais émis. Saisissez les indicatifs à suivre, avec leur SSID (F4ABC-9 pour une voiture, F4ABC-13 pour une station météo…), séparés par des virgules. F4ABC* suit tous les SSID de F4ABC. Un appareil apparaît dans l'onglet Découverte dès qu'une station est entendue.",
-        "de": "Gladys liest das APRS-IS-Netz, das die APRS-Pakete von Funkamateuren weltweit weiterleitet, und hört nur zu: Es wird nie etwas gesendet. Gib die zu verfolgenden Rufzeichen mit ihrer SSID ein (F4ABC-9 für ein Auto, F4ABC-13 für eine Wetterstation…), durch Kommas getrennt. F4ABC* folgt allen SSIDs von F4ABC. Ein Gerät erscheint im Tab Entdecken, sobald eine Station gehört wird.",
-        "es": "Gladys lee la red APRS-IS, que retransmite los paquetes APRS de los radioaficionados de todo el mundo, y solo escucha: nunca se transmite nada. Introduzca los indicativos que desea seguir, con su SSID (F4ABC-9 para un coche, F4ABC-13 para una estación meteorológica…), separados por comas. F4ABC* sigue todos los SSID de F4ABC. Aparece un dispositivo en la pestaña Descubrimiento en cuanto se recibe una estación."
+        "en": "Gladys reads the APRS-IS network, which relays the APRS packets of radio amateurs worldwide, and only listens: nothing is ever transmitted. Enter the callsigns to follow, with their SSID (F4ABC-9 for a car, F4ABC-13 for a weather station...), separated by commas. F4ABC* follows every callsign starting with F4ABC (F4ABC-9, F4ABC-13...); F4ABC alone is SSID 0 only. A device appears in the Discovery tab when a station is heard.",
+        "fr": "Gladys lit le réseau APRS-IS, qui relaie les paquets APRS des radioamateurs du monde entier, et se contente d'écouter : rien n'est jamais émis. Saisissez les indicatifs à suivre, avec leur SSID (F4ABC-9 pour une voiture, F4ABC-13 pour une station météo…), séparés par des virgules. F4ABC* suit tous les indicatifs commençant par F4ABC (F4ABC-9, F4ABC-13…) ; F4ABC seul ne désigne que le SSID 0. Un appareil apparaît dans l'onglet Découverte dès qu'une station est entendue.",
+        "de": "Gladys liest das APRS-IS-Netz, das die APRS-Pakete von Funkamateuren weltweit weiterleitet, und hört nur zu: Es wird nie etwas gesendet. Gib die zu verfolgenden Rufzeichen mit ihrer SSID ein (F4ABC-9 für ein Auto, F4ABC-13 für eine Wetterstation…), durch Kommas getrennt. F4ABC* folgt allen Rufzeichen, die mit F4ABC beginnen (F4ABC-9, F4ABC-13…); F4ABC allein ist nur SSID 0. Ein Gerät erscheint im Tab Entdecken, sobald eine Station gehört wird.",
+        "es": "Gladys lee la red APRS-IS, que retransmite los paquetes APRS de los radioaficionados de todo el mundo, y solo escucha: nunca se transmite nada. Introduzca los indicativos que desea seguir, con su SSID (F4ABC-9 para un coche, F4ABC-13 para una estación meteorológica…), separados por comas. F4ABC* sigue todos los indicativos que empiezan por F4ABC (F4ABC-9, F4ABC-13…); F4ABC solo designa el SSID 0. Aparece un dispositivo en la pestaña Descubrimiento en cuanto se recibe una estación."
       },
       "links": [
         {
@@ -514,10 +514,10 @@
           "key": "temperature",
           "type": "number",
           "label": {
-            "en": "Temperature (°C, -1 unknown)",
-            "fr": "Température (°C, -1 inconnue)",
-            "de": "Temperatur (°C, -1 unbekannt)",
-            "es": "Temperatura (°C, -1 desconocida)"
+            "en": "Temperature (°C, -100 unknown)",
+            "fr": "Température (°C, -100 inconnue)",
+            "de": "Temperatur (°C, -100 unbekannt)",
+            "es": "Temperatura (°C, -100 desconocida)"
           }
         },
         {

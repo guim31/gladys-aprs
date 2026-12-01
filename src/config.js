@@ -58,7 +58,7 @@ export function normalizeCallsign(raw) {
 /**
  * The tracked list: entries separated by commas, semicolons or spaces.
  * @param {unknown} raw
- * @returns {{ patterns: string[], invalid: string[] }}
+ * @returns {{ patterns: string[], invalid: string[], dropped: string[] }}
  */
 export function parseCallsigns(raw) {
   const entries = typeof raw === 'string' ? raw.split(/[\s,;]+/).filter(Boolean) : [];
@@ -72,7 +72,11 @@ export function parseCallsigns(raw) {
       patterns.push(callsign);
     }
   }
-  return { patterns: patterns.slice(0, MAX_PATTERNS), invalid };
+  return {
+    patterns: patterns.slice(0, MAX_PATTERNS),
+    invalid,
+    dropped: patterns.slice(MAX_PATTERNS),
+  };
 }
 
 /**
@@ -114,11 +118,12 @@ function integer(value, key) {
  */
 export function normalizeConfig(raw = {}) {
   const source = raw && typeof raw === 'object' ? raw : {};
-  const { patterns, invalid } = parseCallsigns(source.callsigns);
+  const { patterns, invalid, dropped } = parseCallsigns(source.callsigns);
   const login = normalizeCallsign(source.my_callsign);
   return {
     patterns,
     invalidCallsigns: invalid,
+    droppedCallsigns: dropped,
     login: login && !login.endsWith('*') ? login : DEFAULT_LOGIN,
     server: parseServer(source.server),
     house: text(source.house),

@@ -4,7 +4,8 @@
 // `get_station`: where is this station, and what did it last say? A ready-made
 // sentence for a message or a voice answer, and the raw values for conditions
 // (`at_home`, `distance_km`, `temperature`...). Read from what APRS-IS already
-// pushed: no request, instant. -1 means unknown for the numbers.
+// pushed: no request, instant. -1 means unknown for the distance and the
+// speed, -100 for the temperature.
 // -----------------------------------------------------------------------------
 
 import { fail } from './hub.js';
@@ -30,7 +31,8 @@ export const SCENE_ACTIONS = {
       distance_km: view.distanceKm === null ? -1 : Math.round(view.distanceKm * 10) / 10,
       position: view.position ? formatPosition(view.position) : '',
       speed_kmh: orUnknown(view.speed),
-      temperature: orUnknown(view.weather.temperature),
+      // -1 °C is a real temperature: -100 (below the decoded range) is unknown.
+      temperature: view.weather.temperature ?? -100,
       last_heard: view.lastHeard === null ? '' : formatTime(view.lastHeard, language, now),
       comment: view.comment,
       last_message: view.lastMessage ? `${view.lastMessage.from}: ${view.lastMessage.text}` : '',

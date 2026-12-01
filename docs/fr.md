@@ -29,7 +29,7 @@ son appareil gagne la fonctionnalité : Gladys propose de le mettre à jour dans
 
 1. Installez l'intégration, puis ouvrez sa configuration.
 2. **Indicatifs à suivre** : les indicatifs avec leur SSID, séparés par des virgules, par exemple
-   `F4ABC-9, F4ABC-13`. Un joker suit tous les SSID d'un indicatif : `F4ABC*`. 20 entrées au plus,
+   `F4ABC-9, F4ABC-13`. Un joker suit tous les indicatifs qui commencent pareil : `F4ABC*` (F4ABC-9, F4ABC-13… et F4ABCD aussi) ; `F4ABC` seul ne désigne que le SSID 0. 20 entrées au plus,
    3 caractères au moins avant un `*`, et 50 stations en tout.
 3. **Votre indicatif** (facultatif) : l'identifiant sur APRS-IS. Vide, l'anonyme `N0CALL` est
    utilisé.
@@ -60,8 +60,8 @@ Laissez la station vide pour réagir à toutes les stations suivies.
 
 Action **Lire l'état d'une station APRS** : une phrase comme « F4ABC-9 est à 12,3 km de la
 maison, dernier paquet à 14:05. », et la position, la distance, la vitesse, la température, le
-commentaire, le dernier message et un lien aprs.fi, pour un message ou une condition. Les nombres
-valent -1 quand ils sont inconnus.
+commentaire, le dernier message et un lien aprs.fi, pour un message ou une condition. La distance et la
+vitesse valent -1 quand elles sont inconnues, la température -100.
 
 Les valeurs des appareils (distance, à la maison, température…) servent aussi dans les conditions
 et les déclencheurs « état d'un appareil » habituels des scènes.

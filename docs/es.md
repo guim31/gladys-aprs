@@ -28,7 +28,7 @@ gana la función: Gladys propone actualizarlo en la pestaña Descubrimiento.
 
 1. Instale la integración y abra su configuración.
 2. **Indicativos que seguir**: los indicativos con su SSID, separados por comas, por ejemplo
-   `F4ABC-9, F4ABC-13`. Un comodín sigue todos los SSID de un indicativo: `F4ABC*`. 20 entradas
+   `F4ABC-9, F4ABC-13`. Un comodín sigue todos los indicativos que empiezan igual: `F4ABC*` (F4ABC-9, F4ABC-13… y también F4ABCD); `F4ABC` solo designa el SSID 0. 20 entradas
    como máximo, al menos 3 caracteres antes de un `*`, y 50 estaciones en total.
 3. **Su indicativo** (opcional): el identificador en APRS-IS. Vacío, se usa el anónimo `N0CALL`.
 4. **Servidor APRS-IS**: `rotate.aprs2.net:14580` por defecto, un servidor de la red elegido para
@@ -58,8 +58,8 @@ Deje la estación vacía para reaccionar a todas las estaciones seguidas.
 
 Acción **Leer el estado de una estación APRS**: una frase como «F4ABC-9 está a 12,3 km de casa,
 último paquete a las 14:05.», y la posición, la distancia, la velocidad, la temperatura, el
-comentario, el último mensaje y un enlace aprs.fi, para un mensaje o una condición. Los números
-valen -1 cuando se desconocen.
+comentario, el último mensaje y un enlace aprs.fi, para un mensaje o una condición. La distancia y la
+velocidad valen -1 cuando se desconocen, la temperatura -100.
 
 Los valores de los dispositivos (distancia, en casa, temperatura…) también sirven en las
 condiciones y disparadores «estado de un dispositivo» habituales de las escenas.
